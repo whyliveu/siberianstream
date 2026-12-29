@@ -1,22 +1,20 @@
 from pathlib import Path
+import re
 import shutil
-source=Path('dist');target=Path('_site')
-shutil.copytree(source,target,dirs_exist_ok=True)
-html=(target/'index.html').read_text()
-origin='https://siberianstream.7marias5.workers.dev'
-public_origin='https://mashkasad.online'
-html=html.replace(origin,public_origin)
-html=html.replace('src="/assets/','src="./assets/').replace('url(/fonts/','url(./fonts/')
-html=html.replace("fetch('/status.json'","fetch('./status.json'")
-assert origin not in html
-assert 'src="/assets/' not in html
-assert 'url(/fonts/' not in html
-assert "fetch('/status.json'" not in html
-assert 'KISS SUPPORT FOR STREAM' in html
-assert 'До начала:' in html
-(target/'index.html').write_text(html)
-(target/'.nojekyll').write_text('')
-for name in ['_headers','_redirects']:
- p=target/name
- if p.exists():p.unlink()
-print('GitHub Pages build ready: relative assets, status and canonical URL verified.')
+
+source = Path("journal")
+target = Path("_site")
+if target.exists():
+    shutil.rmtree(target)
+shutil.copytree(source, target)
+html = (target / "index.html").read_text(encoding="utf-8")
+assert 'https://mashkasad.online/maria-fixed-gear.jpg' in html
+assert html.count('class="page ') == 12
+assert html.count('<section ') == 12
+images = set(re.findall(r'src="(photos/[^"]+)"', html))
+assert len(images) == 85
+for name in images | set(re.findall(r'url\(([^()]+\.ttf)\)', html)) | {"ms-icon.png", "ms-touch.png", "favicon.ico", "maria-fixed-gear.jpg"}:
+    asset = target / name
+    assert asset.is_file() and asset.stat().st_size > 0, name
+(target / ".nojekyll").touch()
+print("Maria Sadovskaya — 12 stories, 85 images")
